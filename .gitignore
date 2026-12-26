@@ -1,0 +1,23 @@
+# Executables and build outputs
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+*.lib
+*.exp
+
+# Build directories
+build/
+out/
+Debug/
+Release/
+x64/
+x86/
+
+# VS Code local settings
+.vscode/
+
+# Temporary files
+*.tmp
+*.log
