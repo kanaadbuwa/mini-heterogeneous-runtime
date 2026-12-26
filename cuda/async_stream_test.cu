@@ -77,7 +77,14 @@ int main()
 
     std::cout << "Submitting GPU operations...\n";
 
-    // 5. Queue operations asynchronously
+    // 5. Queue the complete GPU pipeline asynchronously
+
+    auto totalStart = std::chrono::high_resolution_clock::now();
+
+    // Start timing before the first GPU operation
+    CUDA_CHECK(cudaEventRecord(gpuStart, stream));
+
+    // Host to Device transfers
     CUDA_CHECK(cudaMemcpyAsync(
         d_A, h_A, bytes,
         cudaMemcpyHostToDevice, stream));
@@ -86,23 +93,17 @@ int main()
         d_B, h_B, bytes,
         cudaMemcpyHostToDevice, stream));
 
+    // GPU computation
     vectorAdd<<<blocks, threads, 0, stream>>>(d_A, d_B, d_C, N);
 
     CUDA_CHECK(cudaGetLastError());
 
-    auto totalStart = std::chrono::high_resolution_clock::now();
-
-    // Start GPU pipeline timing
-    CUDA_CHECK(cudaEventRecord(gpuStart, stream));
-
-    // H2D transfers
-    CUDA_CHECK(cudaMemcpyAsync(
-        d_A, h_A, bytes,
-        cudaMemcpyHostToDevice, stream));
-
+    // Device to Host transfer
     CUDA_CHECK(cudaMemcpyAsync(
         h_C, d_C, bytes,
         cudaMemcpyDeviceToHost, stream));
+
+    // End timing after the final transfer
     CUDA_CHECK(cudaEventRecord(gpuStop, stream));
 
     std::cout << "GPU operations submitted.\n";

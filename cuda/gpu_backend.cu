@@ -1,7 +1,8 @@
 
 #include <cuda_runtime.h>
-#include "backend.h"
 #include <iostream>
+
+#include "backend.h"
 #include "memory_manager.h"
 
 #define CUDA_CHECK(call)                                      \
@@ -20,9 +21,10 @@ __global__ void vectorAddKernel(
     float* C,
     int N)
 {
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    size_t i = static_cast<size_t>(blockIdx.x) * blockDim.x
+             + threadIdx.x;
 
-    if (i < N)
+    if (i < static_cast<size_t>(N))
     {
         C[i] = A[i] + B[i];
     }
@@ -46,6 +48,7 @@ public:
         float* d_C = nullptr;
 
         bool success = false;
+        bool cleanupSuccess = true;
 
         if (N <= 0 || A == nullptr || B == nullptr || C == nullptr)
         {
@@ -55,8 +58,10 @@ public:
 
         size_t bytes = static_cast<size_t>(N) * sizeof(float);
 
-        int threads = 256;
-        int blocks = (N + threads - 1) / threads;
+        const int threads = 256;
+
+        // Avoid signed integer overflow in the block calculation.
+        const int blocks = (N - 1) / threads + 1;
 
         if (!memoryManager.allocate((void**)&d_A, bytes))
             goto cleanup;
@@ -85,13 +90,24 @@ public:
 
     cleanup:
 
-        memoryManager.release(d_A);
-        memoryManager.release(d_B);
-        memoryManager.release(d_C);
+        // Attempt every release, even if an earlier release fails.
+        if (!memoryManager.release(d_A))
+            cleanupSuccess = false;
+
+        if (!memoryManager.release(d_B))
+            cleanupSuccess = false;
+
+        if (!memoryManager.release(d_C))
+            cleanupSuccess = false;
+
+        if (!cleanupSuccess)
+        {
+            std::cerr << "GPU cleanup encountered an error.\n";
+            success = false;
+        }
 
         return success;
     }
-    
 
     const char* name() const override
     {
@@ -109,7 +125,6 @@ public:
 
 private:
     MemoryManager memoryManager;
-
 };
 
 Backend* createGPUBackend()

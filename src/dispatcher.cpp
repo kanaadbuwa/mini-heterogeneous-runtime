@@ -13,6 +13,7 @@ RuntimeDispatcher::RuntimeDispatcher(
 {
 }
 
+
 bool RuntimeDispatcher::vectorAdd(
     const float* A,
     const float* B,
@@ -21,6 +22,19 @@ bool RuntimeDispatcher::vectorAdd(
     ExecutionMode mode
 )
 {
+    // Validate input before selecting a backend
+    if (N <= 0)
+    {
+        std::cerr << "Invalid input: N must be greater than zero.\n";
+        return false;
+    }
+
+    if (A == nullptr || B == nullptr || C == nullptr)
+    {
+        std::cerr << "Invalid input: Null pointer detected.\n";
+        return false;
+    }
+
     Backend* selectedBackend = nullptr;
 
     switch (mode)
@@ -34,7 +48,6 @@ bool RuntimeDispatcher::vectorAdd(
             break;
 
         case ExecutionMode::AUTO:
-
             if (N <= gpuThreshold)
             {
                 selectedBackend = &cpuBackend;
@@ -51,7 +64,7 @@ bool RuntimeDispatcher::vectorAdd(
             break;
 
         default:
-            std::cerr << "Invalid execution mode\n";
+            std::cerr << "Invalid execution mode.\n";
             return false;
     }
 
@@ -61,21 +74,19 @@ bool RuntimeDispatcher::vectorAdd(
     bool success = selectedBackend->vectorAdd(A, B, C, N);
 
     if (success)
-    {
         return true;
-    }
 
     std::cerr << selectedBackend->name()
               << " execution failed.\n";
 
-    // Retry on CPU only for AUTO mode.
+    // Retry on CPU only in AUTO mode
     if (mode == ExecutionMode::AUTO &&
         selectedBackend != &cpuBackend)
     {
         std::cout << "Retrying operation on CPU...\n";
-
         return cpuBackend.vectorAdd(A, B, C, N);
     }
 
     return false;
 }
+

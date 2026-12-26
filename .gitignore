@@ -1,5 +1,7 @@
-# Executables and build outputs
+# Executables
 *.exe
+
+# Compiled objects and libraries
 *.obj
 *.o
 *.pdb
@@ -15,9 +17,9 @@ Release/
 x64/
 x86/
 
-# VS Code local settings
-.vscode/
-
 # Temporary files
 *.tmp
 *.log
+
+# Local editor settings
+.vscode/

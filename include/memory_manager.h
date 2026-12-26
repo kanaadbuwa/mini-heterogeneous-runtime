@@ -6,8 +6,7 @@
 class MemoryManager
 {
 public:
-
     bool allocate(void** ptr, size_t bytes);
 
-    void release(void* ptr);
+    bool release(void* ptr);
 };

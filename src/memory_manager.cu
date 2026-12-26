@@ -3,6 +3,20 @@
 
 bool MemoryManager::allocate(void** ptr, size_t bytes)
 {
+    if (ptr == nullptr)
+    {
+        std::cerr << "Allocation failed: Null output pointer.\n";
+        return false;
+    }
+
+    *ptr = nullptr;
+
+    if (bytes == 0)
+    {
+        std::cerr << "Allocation failed: Size must be greater than zero.\n";
+        return false;
+    }
+
     cudaError_t error = cudaMalloc(ptr, bytes);
 
     if (error != cudaSuccess)
@@ -21,22 +35,25 @@ bool MemoryManager::allocate(void** ptr, size_t bytes)
     return true;
 }
 
-void MemoryManager::release(void* ptr)
+bool MemoryManager::release(void* ptr)
 {
-    if (ptr != nullptr)
-    {
-        cudaError_t error = cudaFree(ptr);
+    // Releasing a null pointer requires no action.
+    if (ptr == nullptr)
+        return true;
 
-        if (error == cudaSuccess)
-        {
-            std::cout << "GPU memory released."
-                      << std::endl;
-        }
-        else
-        {
-            std::cerr << "GPU memory release failed: "
-                      << cudaGetErrorString(error)
-                      << std::endl;
-        }
+    cudaError_t error = cudaFree(ptr);
+
+    if (error != cudaSuccess)
+    {
+        std::cerr << "GPU memory release failed: "
+                  << cudaGetErrorString(error)
+                  << std::endl;
+
+        return false;
     }
+
+    std::cout << "GPU memory released."
+              << std::endl;
+
+    return true;
 }
